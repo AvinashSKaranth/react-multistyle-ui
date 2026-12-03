@@ -28,7 +28,9 @@
     "!dist/**/*.test.*",
     "cli",
     "!cli/**/*.test.*",
-    "!cli/test.js"
+    "!cli/test.js",
+    "skills",
+    "scripts/install-skill.js"
   ],
   "scripts": {
     "dev": "vite",
@@ -39,6 +41,7 @@
     "test:gen": "node cli/test.js",
     "build:lib": "pnpm run gen:theme && vite build --config vite.config.lib.ts && tsc -p tsconfig.lib.json && node scripts/copy-assets.js",
     "preview": "vite preview",
+    "postinstall": "node scripts/install-skill.js",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:install": "playwright install --with-deps chromium webkit"

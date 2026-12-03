@@ -2,6 +2,7 @@
 // react-multistyle-ui CLI — YAML -> React page generator.
 // Usage: npx react-multistyle-ui generate --input page.yaml --output ./src/routes/demo.tsx
 import { generate } from "./generate.js";
+import { installSkill } from "../scripts/install-skill.js";
 
 const VERSION = "0.1.0-alpha";
 
@@ -41,6 +42,7 @@ Subcommands:
                       Supports the standard verbose schema, a proper nested
                       YAML tree, and a compact indentation-based shorthand
                       (all auto-detected).
+  install-skill       Copy the library skill docs into .agents/skills/react-multistyle-ui.
 
 Options:
   --input <path>      YAML source file (required)
@@ -61,6 +63,15 @@ async function main() {
   if (flags.version) { process.stdout.write(VERSION + "\n"); return; }
 
   const sub = positional[0];
+  if (sub === "install-skill") {
+    const target = flags.dir || process.env.INIT_CWD || process.cwd();
+    const ok = installSkill(target);
+    if (!ok) {
+      console.error("Could not install skill (skills directory missing or target is invalid).");
+      process.exit(1);
+    }
+    return;
+  }
   if (sub !== "generate") {
     console.error(`Unknown subcommand "${sub || ""}". Run with --help.`);
     process.exit(1);
