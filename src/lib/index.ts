@@ -46,6 +46,8 @@ export { Input } from "./components/Input";
 export type { InputProps } from "./components/Input";
 export { Textarea } from "./components/Textarea";
 export type { TextareaProps } from "./components/Textarea";
+export { InlineEdit } from "./components/InlineEdit";
+export type { InlineEditProps } from "./components/InlineEdit";
 export { TextEditor } from "./components/TextEditor";
 export type { TextEditorProps } from "./components/TextEditor";
 export { CodeEditor } from "./components/CodeEditor";
@@ -143,6 +145,8 @@ export { BubbleChart } from "./components/charts/BubbleChart";
 export { StackedBarChart } from "./components/charts/StackedBarChart";
 export { StackedLineChart } from "./components/charts/StackedLineChart";
 export { ComboChart } from "./components/charts/ComboChart";
+export { MermaidChart } from "./components/charts/MermaidChart";
+export type { MermaidChartProps, MermaidTheme } from "./components/charts/MermaidChart";
 
 // Advanced Components
 export { Button } from "./components/Button";
@@ -151,3 +155,45 @@ export { IconButton } from "./components/IconButton";
 export type { IconButtonProps } from "./components/IconButton";
 export { FAB } from "./components/FAB";
 export type { FABProps } from "./components/FAB";
+export { GraphEditor } from "./components/GraphEditor";
+export type { GraphEditorProps, GraphEditorHandle, GraphData, GraphEdge } from "./components/GraphEditor";
+export type { GraphNodeData, GraphNodeDefinition, GraphNodePorts, GraphPort } from "./components/graph/GraphNode";
+export {
+  createGraph,
+  createGraphNode,
+  connectGraphNodes,
+  graphNodeTypes,
+  runGraph,
+  parseGraph,
+  orientFlowGraph,
+} from "./graph/index.js";
+
+// Aggregate / List & Filter Components
+export { FilterBar } from "./components/FilterBar";
+export type {
+  FilterBarProps,
+  FilterField,
+  FilterFieldOption,
+  FilterRule,
+  SavedFilterView,
+  FilterChangePayload,
+} from "./components/FilterBar";
+export { CrudView } from "./components/CrudView";
+export type {
+  CrudViewProps,
+  CrudColumn,
+  CrudRowAction,
+  CrudGlobalAction,
+  CrudBreadcrumb,
+  CrudChildResource,
+  CrudParams,
+} from "./components/CrudView";
+export {
+  filterItems,
+  getOperatorsForType,
+  evaluateCondition,
+  serializeDbmrQuery,
+  buildDbmrFilterAst,
+  serializeDbmrQueryBody,
+} from "./utils/filter.js";
+export { normalizeDiscovery, mapOptionsToCrudProps, createDbmrClient } from "./utils/dbmr.js";

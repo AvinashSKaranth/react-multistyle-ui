@@ -19,6 +19,7 @@ export default defineConfig({
         "react-dom",
         "react/jsx-runtime",
         "chart.js",
+        "mermaid",
         "dayjs",
         "dayjs/plugin/customParseFormat",
         "prismjs",

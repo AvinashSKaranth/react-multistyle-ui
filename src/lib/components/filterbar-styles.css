@@ -1,0 +1,655 @@
+/* ===== FILTER BAR BASE ===== */
+.s-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font-size: 14px;
+  color: var(--t-text);
+}
+
+/* ===== SAVED VIEWS TABS ===== */
+.s-filter-views {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--t-border, #e2e8f0);
+  padding-bottom: 8px;
+}
+
+.s-filter-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--t-btn-radius, 6px);
+  background: transparent;
+  color: var(--t-text-hint);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.18s ease-in-out;
+}
+
+.s-filter-view-tab:hover {
+  color: var(--t-text);
+  background: color-mix(in srgb, var(--t-primary) 8%, var(--t-surface));
+}
+
+.s-filter-view-tab.active {
+  color: var(--t-primary);
+  background: color-mix(in srgb, var(--t-primary) 12%, var(--t-surface));
+  border-color: color-mix(in srgb, var(--t-primary) 30%, transparent);
+  font-weight: 600;
+}
+
+.s-filter-view-delete {
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.6;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0 2px;
+  color: inherit;
+}
+.s-filter-view-delete:hover {
+  opacity: 1;
+  color: var(--t-error);
+}
+
+.s-filter-save-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--t-btn-radius, 6px);
+  background: transparent;
+  color: var(--t-primary);
+  border: 1px dashed color-mix(in srgb, var(--t-primary) 40%, transparent);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.s-filter-save-view-btn:hover {
+  background: color-mix(in srgb, var(--t-primary) 10%, transparent);
+  border-style: solid;
+}
+
+/* ===== MAIN CONTROLS ROW ===== */
+.s-filter-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Search input */
+.s-filter-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 240px;
+  max-width: 380px;
+}
+
+/* Toolbar Actions (Add, Export, Import in same line) */
+.s-filter-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.s-filter-search-icon {
+  position: absolute;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--t-text-hint);
+}
+
+.s-filter-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 32px 0 34px;
+  font-size: 13px;
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-input-radius, 8px);
+  background: var(--t-surface);
+  color: var(--t-text);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.s-filter-search-input:focus {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-primary) 15%, transparent);
+}
+
+.s-filter-search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: var(--t-text-hint);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 4px;
+  line-height: 1;
+}
+.s-filter-search-clear:hover {
+  color: var(--t-text);
+}
+
+/* Add filter button */
+.s-filter-add-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.s-filter-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-btn-radius, 8px);
+  background: var(--t-surface);
+  color: var(--t-text);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.s-filter-add-btn:hover {
+  background: color-mix(in srgb, var(--t-primary) 6%, var(--t-surface));
+  border-color: var(--t-primary);
+  color: var(--t-primary);
+}
+
+.s-filter-add-btn.active {
+  border-color: var(--t-primary);
+  color: var(--t-primary);
+  background: color-mix(in srgb, var(--t-primary) 10%, var(--t-surface));
+}
+
+/* Add Filter Dropdown menu */
+.s-filter-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 200px;
+  background: var(--t-card-bg, var(--t-surface));
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-card-radius, 8px);
+  box-shadow: var(--t-shadow-lg, 0 10px 25px rgba(0,0,0,0.12));
+  z-index: 100;
+  padding: 6px;
+  animation: s-fade-in 0.15s ease-out;
+}
+
+.s-filter-menu-header {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--t-text-hint);
+  padding: 6px 10px 4px;
+}
+
+.s-filter-field-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 13px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--t-text);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.s-filter-field-option:hover {
+  background: color-mix(in srgb, var(--t-primary) 10%, var(--t-surface));
+  color: var(--t-primary);
+}
+
+.s-filter-field-type {
+  font-size: 11px;
+  color: var(--t-text-hint);
+  background: color-mix(in srgb, var(--t-text) 6%, transparent);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Conjunction toggle (AND / OR) */
+.s-filter-conjunction {
+  display: inline-flex;
+  align-items: center;
+  background: var(--t-surface);
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-btn-radius, 8px);
+  padding: 2px;
+  height: 36px;
+}
+
+.s-filter-conj-btn {
+  border: none;
+  background: transparent;
+  color: var(--t-text-hint);
+  padding: 0 10px;
+  height: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: calc(var(--t-btn-radius, 8px) - 2px);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.s-filter-conj-btn.active {
+  background: var(--t-primary);
+  color: var(--t-text-on-primary, #ffffff);
+}
+
+/* Clear all button */
+.s-filter-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  color: var(--t-text-hint);
+  cursor: pointer;
+  border-radius: var(--t-btn-radius, 8px);
+  transition: all 0.15s;
+}
+.s-filter-clear-btn:hover {
+  color: var(--t-error, #ef4444);
+  background: color-mix(in srgb, var(--t-error, #ef4444) 10%, transparent);
+}
+
+/* Active filter count indicator */
+.s-filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t-primary);
+  color: var(--t-text-on-primary, #fff);
+  border-radius: 999px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ===== FILTER CHIPS ROW ===== */
+.s-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.s-filter-chip-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.s-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  background: var(--t-card-bg, var(--t-surface));
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-btn-radius, 8px);
+  color: var(--t-text);
+  cursor: pointer;
+  box-shadow: var(--t-shadow-xs, none);
+  transition: all 0.18s ease;
+}
+
+.s-filter-chip:hover {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-primary) 15%, transparent);
+}
+
+.s-filter-chip.active {
+  border-color: var(--t-primary);
+  background: color-mix(in srgb, var(--t-primary) 8%, var(--t-card-bg));
+}
+
+.s-filter-chip-field {
+  font-weight: 600;
+  color: var(--t-text);
+}
+
+.s-filter-chip-operator {
+  color: var(--t-text-hint);
+  font-style: italic;
+  font-size: 12px;
+}
+
+.s-filter-chip-value {
+  font-weight: 500;
+  color: var(--t-primary);
+  background: color-mix(in srgb, var(--t-primary) 12%, transparent);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.s-filter-chip-remove {
+  background: none;
+  border: none;
+  color: var(--t-text-hint);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 0 0 4px;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s;
+}
+.s-filter-chip-remove:hover {
+  color: var(--t-error);
+}
+
+/* ===== FILTER CHIP EDITOR POPOVER ===== */
+.s-filter-editor-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 280px;
+  max-width: 360px;
+  background: var(--t-card-bg, var(--t-surface));
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-card-radius, 10px);
+  box-shadow: var(--t-shadow-lg, 0 12px 30px rgba(0,0,0,0.15));
+  z-index: 110;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: s-fade-in 0.15s ease-out;
+}
+
+.s-filter-editor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.s-filter-editor-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--t-text-hint);
+}
+
+.s-filter-editor-select,
+.s-filter-editor-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  border: 1px solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-input-radius, 6px);
+  background: var(--t-surface);
+  color: var(--t-text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.s-filter-search-hint {
+  font-size: 11px;
+  color: var(--t-text-hint);
+  margin-top: 2px;
+}
+
+.s-filter-suggestions {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1px solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-input-radius, 6px);
+  background: var(--t-surface);
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.s-filter-suggestion-item {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  color: var(--t-text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.s-filter-suggestion-item:hover {
+  background: color-mix(in srgb, var(--t-primary) 10%, transparent);
+}
+
+.s-filter-editor-select:focus,
+.s-filter-editor-input:focus {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-primary) 15%, transparent);
+}
+
+.s-filter-editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--t-card-border-color, #e2e8f0);
+}
+
+.s-filter-editor-done-btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--t-primary);
+  color: var(--t-text-on-primary, #fff);
+  border: none;
+  border-radius: var(--t-btn-radius, 6px);
+  cursor: pointer;
+}
+
+.s-filter-editor-del-btn {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  background: transparent;
+  color: var(--t-error);
+  border: none;
+  cursor: pointer;
+}
+.s-filter-editor-del-btn:hover {
+  text-decoration: underline;
+}
+
+/* Save view popover */
+.s-filter-save-view-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 240px;
+  background: var(--t-card-bg, var(--t-surface));
+  border: var(--t-border-width, 1.5px) solid var(--t-card-border-color, #e2e8f0);
+  border-radius: var(--t-card-radius, 8px);
+  box-shadow: var(--t-shadow-lg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 100;
+}
+
+@keyframes s-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== MULTI-STYLE OVERRIDES ===== */
+
+/* Brutalist */
+.s-filter-bar-brutalist .s-filter-search-input,
+.s-filter-bar-brutalist .s-filter-add-btn,
+.s-filter-bar-brutalist .s-filter-conjunction,
+.s-filter-bar-brutalist .s-filter-chip,
+.s-filter-bar-brutalist .s-filter-dropdown-menu,
+.s-filter-bar-brutalist .s-filter-editor-popover,
+.s-filter-bar-brutalist .s-filter-view-tab.active {
+  border: var(--t-border-width, 2px) solid var(--t-text);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--t-text);
+  font-family: 'Courier New', monospace;
+}
+.s-filter-bar-brutalist .s-filter-chip:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--t-text);
+}
+.s-filter-bar-brutalist .s-filter-conj-btn.active {
+  background: var(--t-text);
+  color: var(--t-surface);
+  border-radius: 0;
+}
+
+/* Pixel */
+.s-filter-bar-pixel .s-filter-search-input,
+.s-filter-bar-pixel .s-filter-add-btn,
+.s-filter-bar-pixel .s-filter-conjunction,
+.s-filter-bar-pixel .s-filter-chip,
+.s-filter-bar-pixel .s-filter-dropdown-menu,
+.s-filter-bar-pixel .s-filter-editor-popover {
+  border: 2px solid var(--t-primary);
+  border-radius: 0;
+  box-shadow: inset -2px -2px 0 rgba(0,0,0,0.3), inset 2px 2px 0 rgba(255,255,255,0.2);
+  font-family: 'Courier New', monospace;
+}
+
+/* Neon */
+.s-filter-bar-neon .s-filter-search-input,
+.s-filter-bar-neon .s-filter-add-btn,
+.s-filter-bar-neon .s-filter-chip,
+.s-filter-bar-neon .s-filter-dropdown-menu,
+.s-filter-bar-neon .s-filter-editor-popover {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 6px var(--t-primary);
+}
+.s-filter-bar-neon .s-filter-chip.active {
+  box-shadow: 0 0 10px var(--t-primary);
+}
+
+/* Metro */
+.s-filter-bar-metro .s-filter-search-input,
+.s-filter-bar-metro .s-filter-add-btn,
+.s-filter-bar-metro .s-filter-conjunction,
+.s-filter-bar-metro .s-filter-chip,
+.s-filter-bar-metro .s-filter-dropdown-menu,
+.s-filter-bar-metro .s-filter-editor-popover {
+  border-radius: 0;
+  border-width: 1px;
+}
+.s-filter-bar-metro .s-filter-view-tab.active {
+  border-radius: 0;
+  border-bottom: 3px solid var(--t-primary);
+  background: transparent;
+}
+
+/* Bootstrap */
+.s-filter-bar-bootstrap .s-filter-search-input,
+.s-filter-bar-bootstrap .s-filter-add-btn,
+.s-filter-bar-bootstrap .s-filter-conjunction,
+.s-filter-bar-bootstrap .s-filter-chip,
+.s-filter-bar-bootstrap .s-filter-dropdown-menu,
+.s-filter-bar-bootstrap .s-filter-editor-popover {
+  border-radius: 6px;
+  border: 1px solid var(--t-card-border-color, #dee2e6);
+}
+
+/* Cartoon */
+.s-filter-bar-cartoon .s-filter-search-input,
+.s-filter-bar-cartoon .s-filter-add-btn,
+.s-filter-bar-cartoon .s-filter-conjunction,
+.s-filter-bar-cartoon .s-filter-chip,
+.s-filter-bar-cartoon .s-filter-dropdown-menu,
+.s-filter-bar-cartoon .s-filter-editor-popover {
+  border: 2px solid var(--t-text);
+  border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--t-primary);
+}
+
+/* Illustration */
+.s-filter-bar-illustration .s-filter-search-input,
+.s-filter-bar-illustration .s-filter-add-btn,
+.s-filter-bar-illustration .s-filter-chip {
+  border: 2px solid var(--t-text);
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 var(--t-border);
+}
+
+/* Carbon */
+.s-filter-bar-carbon {
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+.s-filter-bar-carbon .s-filter-search-input,
+.s-filter-bar-carbon .s-filter-add-btn,
+.s-filter-bar-carbon .s-filter-conjunction,
+.s-filter-bar-carbon .s-filter-chip,
+.s-filter-bar-carbon .s-filter-dropdown-menu,
+.s-filter-bar-carbon .s-filter-editor-popover {
+  border-radius: 0;
+  border: 1px solid var(--t-border);
+}
+
+/* Liquid Glass */
+.s-filter-bar-liquid-glass .s-filter-search-input,
+.s-filter-bar-liquid-glass .s-filter-add-btn,
+.s-filter-bar-liquid-glass .s-filter-conjunction,
+.s-filter-bar-liquid-glass .s-filter-chip,
+.s-filter-bar-liquid-glass .s-filter-dropdown-menu,
+.s-filter-bar-liquid-glass .s-filter-editor-popover {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 12px;
+}
+.s-filter-bar-liquid-glass .s-filter-chip:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Material 3 */
+.s-filter-bar-material3 .s-filter-chip {
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+.s-filter-bar-material3 .s-filter-add-btn {
+  border-radius: 999px;
+}
+.s-filter-bar-material3 .s-filter-search-input {
+  border-radius: 999px;
+}

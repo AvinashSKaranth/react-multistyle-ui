@@ -9,14 +9,14 @@ import {
   invertHex,
   fontOptions,
   // components
-  Input, Button, IconButton, Textarea, Select, MultiSelect, Checkbox, Radio, Toggle, Slider,
+  Input, Button, IconButton, Textarea, InlineEdit, Select, MultiSelect, Checkbox, Radio, Toggle, Slider,
   FileUpload, DatePicker, Card, Divider, Tabs, Carousel, Accordion, Modal, Breadcrumb, Pagination,
   Stepper, Avatar, Tooltip, ProgressBar, Table, Alert, Spinner, Skeleton, FAB, Toast, SortableList,
   DropdownMenu, Popover, Drawer, Chip, ButtonGroup, TextEditor, CodeEditor, Rating, CommandPalette,
-  Row, Column, Grid,
+  Row, Column, Grid, FilterBar, CrudView, GraphEditor, createGraph,
   // charts
   BarChart, LineChart, PieChart, DoughnutChart, RadarChart, PolarAreaChart, ScatterChart, BubbleChart,
-  StackedBarChart, StackedLineChart,
+  StackedBarChart, StackedLineChart, MermaidChart,
 } from "./lib";
 import Prism from "prismjs";
 
@@ -66,6 +66,7 @@ const CATEGORY_TABS = [
   { id: "datadisplay", label: "Data Display" },
   { id: "feedback", label: "Feedback" },
   { id: "charts", label: "Charts" },
+  { id: "advanced", label: "CRUD & Graph" },
 ];
 
 function highlight(code: string) {
@@ -142,6 +143,20 @@ export default function App() {
   // ---- per-component demo state ----
   const [inputVal, setInputVal] = useState("");
   const [textareaVal, setTextareaVal] = useState("");
+  const [inlineVal, setInlineVal] = useState("Click to edit this title");
+  const [inlineMultiVal, setInlineMultiVal] = useState("Click to edit multiline notes.\nPress Ctrl/Cmd+Enter to save.");
+  const [crudItems, setCrudItems] = useState<Record<string, unknown>[]>([
+    { id: 1, name: "Onboarding Flow", status: "active", owner: "Alice", priority: 1 },
+    { id: 2, name: "Billing Sync", status: "draft", owner: "Bob", priority: 2 },
+    { id: 3, name: "Webhook Retry", status: "archived", owner: "Carol", priority: 3 },
+  ]);
+  const [filterSampleOut, setFilterSampleOut] = useState<Record<string, unknown>[]>([
+    { name: "Alpha", status: "active", score: 92 },
+    { name: "Beta", status: "draft", score: 65 },
+    { name: "Gamma", status: "active", score: 78 },
+  ]);
+  const [graphMode, setGraphMode] = useState<"blueprint" | "flowchart" | "all">("all");
+  const [demoGraph, setDemoGraph] = useState<any>(() => createGraph("Demo Workflow"));
   const [selectVal, setSelectVal] = useState("");
   const [multiSelectVal, setMultiSelectVal] = useState<string[]>([]);
   const [checkVal, setCheckVal] = useState(false);
@@ -409,6 +424,14 @@ export default function App() {
                 <Button style={st} theme={th} preset={btnPreset} variant={btnVariant} icon="add">Add</Button>
                 <IconButton style={st} theme={th} preset={btnPreset} icon="favorite" ariaLabel="fav" />
               </Row>
+            </DemoCard>
+
+            <DemoCard title="InlineEdit" style={st} theme={th} code={`<InlineEdit value={value} onUpdate={(next) => setValue(next)} />
+<InlineEdit variant="multiline" rows={3} value={notes} onUpdate={(next) => setNotes(next)} />`}>
+              <Column gap="12px">
+                <InlineEdit style={st} theme={th} value={inlineVal} onValueChange={setInlineVal} onUpdate={(next) => addToastMsg(`Updated: ${next}`, "info")} />
+                <InlineEdit style={st} theme={th} variant="multiline" rows={3} value={inlineMultiVal} onValueChange={setInlineMultiVal} />
+              </Column>
             </DemoCard>
 
             <DemoCard title="Input" style={st} theme={th} code={`<Input
@@ -905,6 +928,95 @@ export default function App() {
   data={${stackedLineDataCode}}
 />`}>
               <StackedLineChart style={st} theme={th} downloadable title="Website Traffic" data={[{label:"W1",EMEA:10,APAC:20,NA:15},{label:"W2",EMEA:15,APAC:25,NA:20},{label:"W3",EMEA:20,APAC:30,NA:25},{label:"W4",EMEA:25,APAC:35,NA:30}]} />
+            </DemoCard>
+            <DemoCard title="Mermaid Chart" style={st} theme={th} code={`<MermaidChart
+  title="Release Flow"
+  source={\`flowchart LR\n  A[Edit] --> B[Build]\n  B --> C[Publish]\`}
+/>`}>
+              <MermaidChart
+                style={st}
+                theme={th}
+                title="Release Flow"
+                source={`flowchart LR\n  A[Edit] --> B[Build]\n  B --> C[Publish]`}
+              />
+            </DemoCard>
+          </div>
+        </section>
+
+        {/* ===== CRUD, FILTER & GRAPH ===== */}
+        <section className={sectionCls("advanced")}>
+          <h2 className="demo-section-title text-2xl font-bold border-b pb-2 mb-4">CRUD, Filter &amp; Graph Components</h2>
+          <div className={gridCls("grid-cols-1")}>
+            <DemoCard title="FilterBar" style={st} theme={th} code={`<FilterBar
+  fields={[
+    { key: "name", label: "Name", type: "text" },
+    { key: "status", label: "Status", type: "select", options: ["active", "draft"] },
+    { key: "score", label: "Score", type: "number" }
+  ]}
+  data={items}
+  onFilteredDataChange={setFiltered}
+/>`}>
+              <Column gap="12px">
+                <FilterBar
+                  style={st}
+                  theme={th}
+                  fields={[
+                    { key: "name", label: "Name", type: "text" },
+                    { key: "status", label: "Status", type: "select", options: ["active", "draft"] },
+                    { key: "score", label: "Score", type: "number" },
+                  ]}
+                  data={[
+                    { name: "Alpha", status: "active", score: 92 },
+                    { name: "Beta", status: "draft", score: 65 },
+                    { name: "Gamma", status: "active", score: 78 },
+                  ]}
+                  onFilteredDataChange={setFilterSampleOut}
+                />
+                <div className="text-sm opacity-80">
+                  Matching items ({filterSampleOut.length}): {filterSampleOut.map((i) => String(i.name)).join(", ") || "None"}
+                </div>
+              </Column>
+            </DemoCard>
+
+            <DemoCard title="CrudView" style={st} theme={th} code={`<CrudView
+  title="Workflows"
+  data={items}
+  onDataChange={setItems}
+  columns={[
+    { key: "name", label: "Name", primary: true },
+    { key: "status", label: "Status", type: "badge", options: ["active", "draft", "archived"] },
+    { key: "owner", label: "Owner" },
+    { key: "priority", label: "Priority", type: "number" }
+  ]}
+/>`}>
+              <CrudView
+                style={st}
+                theme={th}
+                title="Workflows"
+                subtitle="Manage workflows with built-in filtering, sorting, pagination, and edit drawer."
+                detailMode="drawer"
+                data={crudItems}
+                onDataChange={setCrudItems}
+                columns={[
+                  { key: "name", label: "Name", primary: true },
+                  { key: "status", label: "Status", type: "badge", options: ["active", "draft", "archived"] },
+                  { key: "owner", label: "Owner" },
+                  { key: "priority", label: "Priority", type: "number" },
+                ]}
+              />
+            </DemoCard>
+
+            <DemoCard title="GraphEditor" style={st} theme={th} code={`<GraphEditor mode="all" graph={graph} onGraphChange={setGraph} />`}>
+              <Column gap="12px">
+                <Row gap="8px" wrap>
+                  <Button style={st} theme={th} variant={graphMode === "all" ? "filled" : "outlined"} onClick={() => setGraphMode("all")}>All</Button>
+                  <Button style={st} theme={th} variant={graphMode === "blueprint" ? "filled" : "outlined"} onClick={() => setGraphMode("blueprint")}>Blueprint</Button>
+                  <Button style={st} theme={th} variant={graphMode === "flowchart" ? "filled" : "outlined"} onClick={() => setGraphMode("flowchart")}>Flowchart</Button>
+                </Row>
+                <div style={{ height: 520 }}>
+                  <GraphEditor style={st} theme={th} mode={graphMode} graph={demoGraph} onGraphChange={setDemoGraph} />
+                </div>
+              </Column>
             </DemoCard>
           </div>
         </section>

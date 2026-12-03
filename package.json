@@ -1,6 +1,6 @@
 {
   "name": "react-multistyle-ui",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "description": "A multi-style, multi-theme React 18 component library with multiple design styles and multiple color schemes (port of svelte-multistyle-ui)",
   "type": "module",
   "license": "MIT",
@@ -45,8 +45,17 @@
   },
   "peerDependencies": {
     "chart.js": "^4.5.1",
+    "mermaid": "^12.3.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0"
+  },
+  "peerDependenciesMeta": {
+    "chart.js": {
+      "optional": true
+    },
+    "mermaid": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.50.1",

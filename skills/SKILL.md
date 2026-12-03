@@ -72,6 +72,7 @@ Usage references in [`references/`](references/) — click component name.
 | [`FAB`](references/FAB.md)                       | Floating action button. icon, label, position                              |
 | [`Input`](references/Input.md)                   | Text input with floating/above label. label, value, onValueChange, icons   |
 | [`Textarea`](references/Textarea.md)             | Multi-line text input. label, value, rows                                  |
+| [`InlineEdit`](references/InlineEdit.md)         | Click/keyboard inline text editor. variant, value, onUpdate, onValueChange |
 | [`Select`](references/Select.md)                 | Custom dropdown. options[{value,label}], value, onValueChange              |
 | [`MultiSelect`](references/MultiSelect.md)       | Multi-value chip selector. values[], onValuesChange                        |
 | [`Checkbox`](references/Checkbox.md)             | Toggle checkbox. checked, onCheckedChange, label                           |
@@ -121,6 +122,10 @@ Usage references in [`references/`](references/) — click component name.
 | [`ComboChart`](references/Chart.md)              | Combo (bar+line) chart                                                     |
 | [`StackedBarChart`](references/Chart.md)         | Stacked bar chart                                                          |
 | [`StackedLineChart`](references/Chart.md)        | Stacked line chart                                                         |
+| [`MermaidChart`](references/MermaidChart.md)     | Mermaid diagram renderer (optional `mermaid` peer). source, title          |
+| [`FilterBar`](references/FilterBar.md)           | Multi-rule filter builder, search, saved views, DBMR discovery             |
+| [`CrudView`](references/CrudView.md)             | Full CRUD table/form/drawer/modal scaffold with pagination & DBMR client   |
+| [`GraphEditor`](references/GraphEditor.md)       | Interactive node-graph & flowchart editor with subgraphs and undo/redo     |
 | [`SortableList`](references/SortableList.md)     | DnD sortable (dnd-kit). items, onItemsChange                               |
 | [`Portal`](references/Portal.md)                 | Render children at document.body                                           |
 
@@ -214,7 +219,7 @@ Supports: standard nested YAML, compact indentation-based shorthand.
 
 | Import path                          | Exports                                                                                                                                                                                                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `react-multistyle-ui`                | All components, `initMultistyleUI`, `useDefaults`, `defaults`, `notifyDefaults`, `iconClass`, `themes`, `generateThemeCss`, `applyThemeToElement`, `cn`, `Portal`, `hexToHsl`, `hslToCss`, `invert`, `invertHex`, `styleFonts`, `fontOptions`, `SYSTEM_FONT` |
+| `react-multistyle-ui`                | All components (including `InlineEdit`, `FilterBar`, `CrudView`, `GraphEditor`, `MermaidChart`), graph helpers (`createGraph`, `createGraphNode`, `connectGraphNodes`, `graphNodeTypes`, `runGraph`, `parseGraph`, `orientFlowGraph`), filter/DBMR utils (`filterItems`, `getOperatorsForType`, `evaluateCondition`, `serializeDbmrQuery`, `buildDbmrFilterAst`, `serializeDbmrQueryBody`, `normalizeDiscovery`, `mapOptionsToCrudProps`, `createDbmrClient`), `initMultistyleUI`, `useDefaults`, `defaults`, `notifyDefaults`, `iconClass`, `themes`, `generateThemeCss`, `applyThemeToElement`, `cn`, `Portal`, `hexToHsl`, `hslToCss`, `invert`, `invertHex`, `styleFonts`, `fontOptions`, `SYSTEM_FONT` |
 | `react-multistyle-ui/style.css`      | Full bundled stylesheet (all styles + themes)                                                                                                                                                                                                                |
 | `react-multistyle-ui/theme.css`      | Theme tokens only (auto-generated from presets)                                                                                                                                                                                                              |
 | `react-multistyle-ui/theme-base.css` | Base theme CSS variables                                                                                                                                                                                                                                     |
