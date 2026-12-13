@@ -79,11 +79,11 @@ Usage references in [`references/`](references/) — click component name.
 | [`Radio`](references/Radio.md)                   | Radio button. checked, onCheckedChange, label, value, name                 |
 | [`Toggle`](references/Toggle.md)                 | Switch toggle. checked, onCheckedChange, label                             |
 | [`Slider`](references/Slider.md)                 | Range slider. value, onValueChange, min, max, step                         |
-| [`FileUpload`](references/FileUpload.md)         | Drag-and-drop upload. accept, multiple, maxSize                            |
+| [`FileUpload`](references/FileUpload.md)         | Drag-and-drop upload (also exported as `FileDropzone`). accept, multiple, maxSize |
 | [`DatePicker`](references/DatePicker.md)         | Calendar date picker. value (YYYY-MM-DD), onValueChange, min, max          |
 | [`DropdownMenu`](references/DropdownMenu.md)     | Action menu with optional dividers. items[{label,divider?,icon?}]          |
 | [`CodeEditor`](references/CodeEditor.md)         | Syntax-highlighted editor (Prism). value, language                         |
-| [`TextEditor`](references/TextEditor.md)         | Rich text editor (contenteditable). value, toolbar                         |
+| [`TextEditor`](references/TextEditor.md)         | Rich text editor (contenteditable, also exported as `RichTextEditor`). value, toolbar |
 | [`Card`](references/Card.md)                     | Container card. padding (sm/md/lg/none), elevated                          |
 | [`Row`](references/Row.md)                       | Flex row. gap, align, justify, wrap                                        |
 | [`Column`](references/Column.md)                 | Flex column. gap, align, justify                                           |
@@ -124,7 +124,7 @@ Usage references in [`references/`](references/) — click component name.
 | [`StackedLineChart`](references/Chart.md)        | Stacked line chart                                                         |
 | [`MermaidChart`](references/MermaidChart.md)     | Mermaid diagram renderer (optional `mermaid` peer). source, title          |
 | [`FilterBar`](references/FilterBar.md)           | Multi-rule filter builder, search, saved views, DBMR discovery             |
-| [`CrudView`](references/CrudView.md)             | Full CRUD table/form/drawer/modal scaffold with pagination & DBMR client   |
+| [`CrudView`](references/CrudView.md)             | Full CRUD table/form/drawer/modal scaffold (`hiddenOnCreate`/`hiddenOnEdit`/`immutableOnEdit`, `richtext`/`file` fields, 409 Reload/Overwrite via `onReload`, `requireReason` actions) & DBMR client |
 | [`GraphEditor`](references/GraphEditor.md)       | Interactive node-graph & flowchart editor with subgraphs and undo/redo     |
 | [`SortableList`](references/SortableList.md)     | DnD sortable (dnd-kit). items, onItemsChange                               |
 | [`Portal`](references/Portal.md)                 | Render children at document.body                                           |

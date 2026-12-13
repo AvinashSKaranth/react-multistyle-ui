@@ -215,6 +215,18 @@ export function createDbmrClient(baseUrl, config = {}) {
     };
   }
 
+  async function get(item) {
+    const id = typeof item === "object" && item !== null ? item[idField] : item;
+    if (id === undefined || id === null || id === "") {
+      throw new Error(`Missing primary key "${idField}" for get`);
+    }
+    const headers = await resolveHeaders();
+    return request(`${cleanBase}/${encodeURIComponent(id)}`, {
+      method: "GET",
+      headers
+    });
+  }
+
   async function create(item) {
     const headers = await resolveHeaders({ "Content-Type": "application/json" });
     return request(cleanBase, {
@@ -257,17 +269,19 @@ export function createDbmrClient(baseUrl, config = {}) {
           payload[k] = item[k];
         }
       }
-      if (versionField && item[versionField] !== undefined) {
+      if (versionField && !opts.forceOverwrite && item[versionField] !== undefined) {
         payload[versionField] = item[versionField];
       }
     }
 
     const extraHeaders = { "Content-Type": "application/json" };
-    const etag = item?.__etag || initialItem?.__etag;
-    if (etag) {
-      extraHeaders["If-Match"] = etag;
-    } else if (versionField && (item?.[versionField] ?? initialItem?.[versionField]) !== undefined) {
-      extraHeaders["If-Match"] = String(item?.[versionField] ?? initialItem?.[versionField]);
+    if (!opts.forceOverwrite) {
+      const etag = item?.__etag || initialItem?.__etag;
+      if (etag) {
+        extraHeaders["If-Match"] = etag;
+      } else if (versionField && (item?.[versionField] ?? initialItem?.[versionField]) !== undefined) {
+        extraHeaders["If-Match"] = String(item?.[versionField] ?? initialItem?.[versionField]);
+      }
     }
 
     const cleanPayload = { ...payload };
@@ -353,6 +367,7 @@ export function createDbmrClient(baseUrl, config = {}) {
 
   return {
     list,
+    get,
     discover,
     options,
     create,
@@ -371,8 +386,9 @@ export function createDbmrClient(baseUrl, config = {}) {
             if (toCreate[idField] === "") delete toCreate[idField];
             return create(toCreate);
           }
-          return update(draft, initial);
+          return update(draft, initial, { forceOverwrite: meta?.forceOverwrite });
         },
+        onreload: (item) => get(item),
         ondelete: (item) => remove(item),
         onbulkdelete: (items) => bulkRemove(items)
       };
