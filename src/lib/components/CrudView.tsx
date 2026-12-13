@@ -3,6 +3,8 @@ import { FilterBar } from "./FilterBar";
 import type { FilterField, FilterRule, SavedFilterView } from "./FilterBar";
 import { Input } from "./Input";
 import { Textarea } from "./Textarea";
+import { TextEditor } from "./TextEditor";
+import { FileUpload } from "./FileUpload";
 import { Select } from "./Select";
 import type { SelectOption } from "./Select";
 import { Drawer } from "./Drawer";
@@ -19,12 +21,19 @@ import type { HTMLAttributes, ReactNode } from "react";
 export interface CrudColumn {
   key: string;
   label?: string;
-  type?: "text" | "number" | "date" | "select" | "badge" | "tags" | "textarea" | "multiline";
+  type?: "text" | "number" | "date" | "select" | "badge" | "tags" | "textarea" | "multiline" | "richtext" | "editor" | "file" | "dropzone";
   options?: Array<string | number | { value: string | number; label?: string }>;
   primary?: boolean;
   sortable?: boolean;
   filterable?: boolean;
   hiddenInForm?: boolean;
+  hiddenOnCreate?: boolean;
+  hiddenOnEdit?: boolean;
+  immutableOnEdit?: boolean;
+  readOnlyOnEdit?: boolean;
+  readOnly?: boolean;
+  accept?: string;
+  multiple?: boolean;
   width?: string;
   rows?: number;
   mode?: "fixed" | "searchable";
@@ -36,11 +45,20 @@ export interface CrudColumn {
 export interface CrudRowAction {
   label: string;
   action?: "edit" | "view" | "child" | "archive" | "delete" | string;
-  onClick?: (row: Record<string, unknown>) => void;
+  onClick?: (row: Record<string, unknown>, payload?: Record<string, unknown>) => void | Promise<void>;
   icon?: string;
   danger?: boolean;
   disabled?: boolean;
   visible?: boolean;
+  requireReason?: boolean;
+  promptReason?: boolean;
+  reasonTitle?: string;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
+  reasonKey?: string;
+  reasonRequired?: boolean;
+  reasonError?: string;
+  reasonSubmitLabel?: string;
   child?: CrudChildResource;
 }
 
@@ -178,8 +196,9 @@ export interface CrudViewProps extends Omit<HTMLAttributes<HTMLDivElement>, "sty
   onSave?: (
     draft: Record<string, unknown>,
     initial: Record<string, unknown>,
-    meta: { isNew: boolean }
+    meta: { isNew: boolean; forceOverwrite?: boolean }
   ) => Promise<Record<string, unknown> | boolean | void> | Record<string, unknown> | boolean | void;
+  onReload?: (item: Record<string, unknown>) => Promise<Record<string, unknown> | void> | Record<string, unknown> | void;
   onDelete?: (item: Record<string, unknown>) => Promise<boolean | void> | boolean | void;
   onArchive?: (item: Record<string, unknown>) => void;
   onBulkDelete?: (selected: Record<string, unknown>[]) => Promise<boolean | void> | boolean | void;
@@ -356,6 +375,7 @@ export function CrudView({
   onView,
   onEdit,
   onSave,
+  onReload,
   onDelete,
   onArchive,
   onBulkDelete,
@@ -781,6 +801,7 @@ export function CrudView({
     setDraftItem(JSON.parse(JSON.stringify(item || {})));
     setIsNewItem(false);
     setActionError("");
+    setConflictState(null);
     setOpenMenuIndex(null);
     setMode("edit");
     onEdit?.(item);
@@ -793,6 +814,7 @@ export function CrudView({
     }
     const emptyObj: Record<string, unknown> = {};
     for (const col of effectiveColumns) {
+      if (col.hiddenInForm || col.hiddenOnCreate) continue;
       emptyObj[col.key] = "";
     }
     setActiveItem(emptyObj);
@@ -800,8 +822,24 @@ export function CrudView({
     setDraftItem(JSON.parse(JSON.stringify(emptyObj)));
     setIsNewItem(true);
     setActionError("");
+    setConflictState(null);
     setMode("edit");
   }
+
+  const [conflictState, setConflictState] = useState<{
+    message: string;
+    draftSnapshot: Record<string, unknown>;
+    initialSnapshot: Record<string, unknown>;
+  } | null>(null);
+
+  const [reasonModal, setReasonModal] = useState<{
+    open: boolean;
+    actionItem: CrudRowAction | null;
+    row: Record<string, unknown> | null;
+    value: string;
+    error: string;
+    submitting: boolean;
+  }>({ open: false, actionItem: null, row: null, value: "", error: "", submitting: false });
 
   const isDirty = useMemo(() => {
     if (isNewItem) {
@@ -810,8 +848,8 @@ export function CrudView({
     return JSON.stringify(draftItem) !== JSON.stringify(initialItemSnapshot);
   }, [isNewItem, draftItem, initialItemSnapshot]);
 
-  async function handleSaveDraft() {
-    if (!isDirty || saving) return;
+  async function handleSaveDraft(saveOpts?: { forceOverwrite?: boolean }) {
+    if ((!isDirty && !saveOpts?.forceOverwrite) || saving) return;
 
     const targetItem = activeItem;
     const draftSnapshot = JSON.parse(JSON.stringify(draftItem));
@@ -819,13 +857,26 @@ export function CrudView({
     const wasNew = isNewItem;
 
     setActionError("");
+    setConflictState(null);
     setSaving(true);
     let savedResult: unknown;
     try {
-      savedResult = await onSave?.(draftSnapshot, initialSnapshot, { isNew: wasNew });
+      savedResult = await onSave?.(draftSnapshot, initialSnapshot, {
+        isNew: wasNew,
+        forceOverwrite: Boolean(saveOpts?.forceOverwrite),
+      });
       if (savedResult === false) return;
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Failed to save changes");
+    } catch (err: unknown) {
+      const status = typeof err === "object" && err !== null && "status" in err ? (err as { status?: number }).status : undefined;
+      if (status === 409) {
+        setConflictState({
+          message: err instanceof Error ? err.message : "This record was modified elsewhere (409 Conflict). Reload the latest version or overwrite.",
+          draftSnapshot,
+          initialSnapshot,
+        });
+      } else {
+        setActionError(err instanceof Error ? err.message : "Failed to save changes");
+      }
       return;
     } finally {
       setSaving(false);
@@ -911,8 +962,47 @@ export function CrudView({
     }
   }
 
+  async function handleConflictReload() {
+    if (!onReload || !activeItem) {
+      setConflictState(null);
+      return;
+    }
+    try {
+      const fresh = await onReload(activeItem);
+      if (fresh && typeof fresh === "object") {
+        setActiveItem(fresh);
+        setInitialItemSnapshot(JSON.parse(JSON.stringify(fresh)));
+        setDraftItem(JSON.parse(JSON.stringify(fresh)));
+        updateDataset(
+          rawDataset.map((d) =>
+            d === activeItem || (effectivePrimaryKey && d?.[effectivePrimaryKey] === fresh[effectivePrimaryKey]) ? fresh : d
+          )
+        );
+      }
+      setConflictState(null);
+      setActionError("");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to reload latest record");
+    }
+  }
+
+  async function handleConflictOverwrite() {
+    await handleSaveDraft({ forceOverwrite: true });
+  }
+
   function handleExecuteRowAction(actionItem: CrudRowAction, row: Record<string, unknown>) {
     setOpenMenuIndex(null);
+    if (actionItem.requireReason || actionItem.promptReason) {
+      setReasonModal({
+        open: true,
+        actionItem,
+        row,
+        value: "",
+        error: "",
+        submitting: false,
+      });
+      return;
+    }
     if (actionItem.onClick) {
       actionItem.onClick(row);
       return;
@@ -939,6 +1029,29 @@ export function CrudView({
       handleArchiveItem(row);
     } else if (act === "delete") {
       promptDelete(row);
+    }
+  }
+
+  async function submitReasonModal() {
+    const act = reasonModal.actionItem;
+    const row = reasonModal.row;
+    if (!act || !row || reasonModal.submitting) return;
+    const trimmed = reasonModal.value.trim();
+    if (act.reasonRequired !== false && !trimmed) {
+      setReasonModal((prev) => ({ ...prev, error: act.reasonError || "Please enter a reason." }));
+      return;
+    }
+    setReasonModal((prev) => ({ ...prev, submitting: true, error: "" }));
+    try {
+      const key = act.reasonKey || "reason";
+      await act.onClick?.(row, { reason: trimmed, [key]: trimmed });
+      setReasonModal({ open: false, actionItem: null, row: null, value: "", error: "", submitting: false });
+    } catch (err) {
+      setReasonModal((prev) => ({
+        ...prev,
+        error: err instanceof Error ? err.message : "Action failed",
+        submitting: false,
+      }));
     }
   }
 
@@ -1067,11 +1180,15 @@ export function CrudView({
   }
 
   function renderFormFields(cols: CrudColumn[]) {
+    const visibleCols = cols.filter(
+      (c) => !c.hiddenInForm && !(isNewItem && c.hiddenOnCreate) && !(!isNewItem && c.hiddenOnEdit)
+    );
     return (
       <div className="s-crud-form-grid">
-        {cols.map((col) => {
+        {visibleCols.map((col) => {
           const val = draftItem[col.key];
           const strVal = val === null || val === undefined ? "" : String(val);
+          const isImmutable = !isNewItem && Boolean(col.immutableOnEdit || col.readOnlyOnEdit || col.readOnly);
           return (
             <div key={col.key} className="s-crud-form-field">
               {(col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options ? (
@@ -1080,9 +1197,31 @@ export function CrudView({
                   theme={th}
                   label={col.label || col.key}
                   options={toSelectOptions(col.options)}
+                  disabled={isImmutable}
                   placeholder={`Select ${col.label || col.key}...`}
                   value={strVal}
                   onValueChange={(next) => setDraftItem((prev) => ({ ...prev, [col.key]: next }))}
+                />
+              ) : col.type === "richtext" || col.type === "editor" ? (
+                <TextEditor
+                  style={st}
+                  theme={th}
+                  label={col.label || col.key}
+                  rows={col.rows || 6}
+                  disabled={isImmutable}
+                  placeholder={`Enter ${col.label || col.key}...`}
+                  value={strVal}
+                  onValueChange={(next) => setDraftItem((prev) => ({ ...prev, [col.key]: next }))}
+                />
+              ) : col.type === "file" || col.type === "dropzone" ? (
+                <FileUpload
+                  style={st}
+                  theme={th}
+                  label={col.label || col.key}
+                  accept={col.accept || ""}
+                  multiple={Boolean(col.multiple)}
+                  disabled={isImmutable}
+                  onFilesChange={(files) => setDraftItem((prev) => ({ ...prev, [col.key]: files }))}
                 />
               ) : col.type === "textarea" || col.type === "multiline" ? (
                 <Textarea
@@ -1090,6 +1229,7 @@ export function CrudView({
                   theme={th}
                   label={col.label || col.key}
                   rows={col.rows || 3}
+                  disabled={isImmutable}
                   placeholder={`Enter ${col.label || col.key}...`}
                   value={strVal}
                   onValueChange={(next) => setDraftItem((prev) => ({ ...prev, [col.key]: next }))}
@@ -1100,6 +1240,7 @@ export function CrudView({
                   theme={th}
                   type={col.type === "number" ? "number" : col.type === "date" ? "date" : "text"}
                   label={col.label || col.key}
+                  disabled={isImmutable}
                   placeholder={`Enter ${col.label || col.key}...`}
                   value={strVal}
                   onValueChange={(next) =>
@@ -1247,6 +1388,38 @@ export function CrudView({
         : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, "")}`)
       : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, "")}`);
 
+  const conflictBanner = conflictState ? (
+    <div
+      className="s-crud-action-error"
+      role="alert"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        flexWrap: "wrap",
+        color: "var(--t-error, #dc2626)",
+        background: "color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent)",
+        padding: "10px 14px",
+        borderRadius: 8,
+        marginBottom: 12,
+        fontSize: 13,
+      }}
+    >
+      <span>{conflictState.message}</span>
+      <div style={{ display: "flex", gap: 8 }}>
+        {onReload ? (
+          <button type="button" className="s-crud-btn-cancel" onClick={handleConflictReload}>
+            Reload
+          </button>
+        ) : null}
+        <button type="button" className="s-crud-btn-danger" disabled={saving} onClick={handleConflictOverwrite}>
+          {saving ? "Overwriting..." : "Overwrite"}
+        </button>
+      </div>
+    </div>
+  ) : null;
+
   const overlayBody =
     mode === "edit" ? (
       renderEditPage ? (
@@ -1254,7 +1427,7 @@ export function CrudView({
           item: draftItem,
           isDirty,
           back: handleCancelDraft,
-          save: handleSaveDraft,
+          save: () => handleSaveDraft(),
           cancel: handleCancelDraft,
         })
       ) : (
@@ -1275,6 +1448,7 @@ export function CrudView({
               {actionError}
             </div>
           ) : null}
+          {conflictBanner}
           {renderFormFields(effectiveColumns)}
           <div className="s-crud-form-actions" style={{ marginTop: 16 }}>
             <button type="button" className="s-crud-btn-cancel" onClick={handleCancelDraft}>
@@ -1284,7 +1458,7 @@ export function CrudView({
               type="button"
               className="s-crud-save-btn"
               disabled={!isDirty || saving}
-              onClick={handleSaveDraft}
+              onClick={() => handleSaveDraft()}
             >
               {saving ? resolvedLabels.saving : resolvedLabels.save}
             </button>
@@ -1376,7 +1550,7 @@ export function CrudView({
                   type="button"
                   className="s-crud-save-btn"
                   disabled={!isDirty || saving}
-                  onClick={handleSaveDraft}
+                  onClick={() => handleSaveDraft()}
                 >
                   {renderIcon(resolvedIcons.save, 16)}
                   {saving ? resolvedLabels.saving : resolvedLabels.save}
@@ -1401,13 +1575,14 @@ export function CrudView({
               {actionError}
             </div>
           ) : null}
+          {conflictBanner}
 
           {renderEditPage ? (
             renderEditPage({
               item: draftItem,
               isDirty,
               back: handleCancelDraft,
-              save: handleSaveDraft,
+              save: () => handleSaveDraft(),
               cancel: handleCancelDraft,
             })
           ) : (
@@ -1461,7 +1636,7 @@ export function CrudView({
                       type="button"
                       className="s-crud-save-btn"
                       disabled={!isDirty || saving}
-                      onClick={handleSaveDraft}
+                      onClick={() => handleSaveDraft()}
                     >
                       {saving ? resolvedLabels.saving : resolvedLabels.save}
                     </button>
@@ -2027,6 +2202,67 @@ export function CrudView({
                   </div>
                 </>
               )}
+            </div>
+          </div>
+        </Portal>
+      </Presence>
+
+      <Presence present={reasonModal.open} duration={150}>
+        <Portal>
+          <div className={cn("s-crud-modal-overlay", `s-crud-view-${st}`, `theme-${th}`)} role="dialog" aria-modal="true">
+            <div className="s-crud-modal-dialog">
+              <h3 className="s-crud-modal-title">
+                {reasonModal.actionItem?.reasonTitle || reasonModal.actionItem?.label || "Provide Reason"}
+              </h3>
+              <div style={{ margin: "12px 0" }}>
+                <Textarea
+                  style={st}
+                  theme={th}
+                  label={reasonModal.actionItem?.reasonLabel || "Reason"}
+                  placeholder={reasonModal.actionItem?.reasonPlaceholder || "Enter reason..."}
+                  rows={3}
+                  value={reasonModal.value}
+                  onValueChange={(next) => setReasonModal((prev) => ({ ...prev, value: next }))}
+                />
+              </div>
+              {reasonModal.error ? (
+                <div
+                  className="s-crud-action-error"
+                  role="alert"
+                  style={{
+                    color: "var(--t-error, #dc2626)",
+                    background: "color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent)",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    marginBottom: 12,
+                    fontSize: 13,
+                  }}
+                >
+                  {reasonModal.error}
+                </div>
+              ) : null}
+              <div className="s-crud-modal-actions">
+                <button
+                  type="button"
+                  className="s-crud-btn-cancel"
+                  disabled={reasonModal.submitting}
+                  onClick={() =>
+                    setReasonModal({ open: false, actionItem: null, row: null, value: "", error: "", submitting: false })
+                  }
+                >
+                  {resolvedLabels.cancel}
+                </button>
+                <button
+                  type="button"
+                  className={reasonModal.actionItem?.danger ? "s-crud-btn-danger" : "s-crud-save-btn"}
+                  disabled={reasonModal.submitting}
+                  onClick={submitReasonModal}
+                >
+                  {reasonModal.submitting
+                    ? "Submitting..."
+                    : reasonModal.actionItem?.reasonSubmitLabel || reasonModal.actionItem?.label || "Confirm"}
+                </button>
+              </div>
             </div>
           </div>
         </Portal>
