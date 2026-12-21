@@ -11,6 +11,7 @@ import { Drawer } from "./Drawer";
 import { Modal } from "./Modal";
 import { useDefaults, iconClass as defaultIconClass } from "../config";
 import { cn } from "../utils/cn";
+import { singularize } from "../utils/sanitize";
 import { filterItems } from "../utils/filter.js";
 import { normalizeDiscovery } from "../utils/dbmr.js";
 import { Portal } from "../actions/portal";
@@ -166,6 +167,8 @@ export interface CrudViewProps extends Omit<HTMLAttributes<HTMLDivElement>, "sty
   labels?: Record<string, string>;
   actions?: CrudRowAction[] | ((row: Record<string, unknown>) => CrudRowAction[]) | null;
   allowCreate?: boolean;
+  singularLabel?: string;
+  hideIdColumns?: boolean;
   allowView?: boolean;
   allowEdit?: boolean;
   allowArchive?: boolean;
@@ -347,6 +350,8 @@ export function CrudView({
   labels,
   actions = null,
   allowCreate = true,
+  singularLabel = "",
+  hideIdColumns = true,
   allowView = true,
   allowEdit = true,
   allowArchive = true,
@@ -529,11 +534,13 @@ export function CrudView({
 
   const discoveredFields = useMemo(() => normalizeDiscovery(discovery as any) as FilterField[], [discovery]);
 
+  const singular = useMemo(() => singularLabel || singularize(title), [singularLabel, title]);
+
   const effectiveColumns = useMemo<CrudColumn[]>(() => {
     if (columns && columns.length > 0) return columns;
     if (rawDataset && rawDataset.length > 0) {
       return Object.keys(rawDataset[0])
-        .filter((k) => !k.startsWith("__"))
+        .filter((k) => !k.startsWith("__") && (!hideIdColumns || !k.endsWith("_id")))
         .map((k, i) => ({
           key: k,
           label: k.charAt(0).toUpperCase() + k.slice(1).replace(/([A-Z])/g, " $1"),
@@ -550,7 +557,7 @@ export function CrudView({
       }));
     }
     return [];
-  }, [columns, rawDataset, discoveredFields]);
+  }, [columns, rawDataset, discoveredFields, hideIdColumns]);
 
   const effectivePrimaryKey = useMemo(
     () =>
@@ -1316,7 +1323,7 @@ export function CrudView({
           </table>
         ) : (
           <div className="s-crud-child-empty">
-            No {activeChild?.label || activeChild?.name || "items"} found for this {title.replace(/s$/, "")}.
+            No {activeChild?.label || activeChild?.name || "items"} found for this {singular}.
           </div>
         )}
       </div>
@@ -1384,9 +1391,9 @@ export function CrudView({
   const overlayTitle =
     mode === "edit"
       ? isNewItem
-        ? `New ${title.replace(/s$/, "")}`
-        : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, "")}`)
-      : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, "")}`);
+        ? `New ${singular}`
+        : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${singular}`)
+      : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${singular}`);
 
   const conflictBanner = conflictState ? (
     <div
@@ -1533,8 +1540,8 @@ export function CrudView({
               </button>
               <h2 className="s-crud-title">
                 {isNewItem
-                  ? `New ${title.replace(/s$/, "")}`
-                  : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, "")}`)}
+                  ? `New ${singular}`
+                  : String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${singular}`)}
               </h2>
               {isDirty ? (
                 <span className="s-crud-dirty-badge">● {resolvedLabels.unsavedChanges}</span>
@@ -1597,7 +1604,7 @@ export function CrudView({
                     onClick={() => setActiveDetailTab("details")}
                   >
                     {renderIcon(resolvedIcons.details, 15)}
-                    <span>{title.replace(/s$/, "")} Details</span>
+                    <span>{singular} Details</span>
                   </button>
                   {effectiveChildResources.map((child) => {
                     const count = child.count
@@ -1657,7 +1664,7 @@ export function CrudView({
                 {resolvedLabels.back}
               </button>
               <h2 className="s-crud-title">
-                {String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, "")}`)}
+                {String(activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${singular}`)}
               </h2>
             </div>
 
@@ -1691,7 +1698,7 @@ export function CrudView({
                     className={cn("s-crud-nav-tab", activeDetailTab === "details" && "active")}
                     onClick={() => setActiveDetailTab("details")}
                   >
-                    <span>{title.replace(/s$/, "")} Details</span>
+                    <span>{singular} Details</span>
                   </button>
                   {effectiveChildResources.map((child) => {
                     const count = child.count
@@ -1905,7 +1912,7 @@ export function CrudView({
                               {filters.length > 0 || search
                                 ? resolvedLabels.emptyFilteredDesc
                                 : resolvedLabels.emptyDesc ||
-                                  `Get started by adding your first ${title.replace(/s$/, "")}.`}
+                                  `Get started by adding your first ${singular}.`}
                             </p>
                           </div>
                         )}
