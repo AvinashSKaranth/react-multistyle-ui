@@ -38,6 +38,7 @@ export { Portal } from "./actions/portal";
 
 // Class merge helper (tailwind-merge backed) for overriding component classes
 export { cn } from "./utils/cn";
+export { sanitizeHtml, singularize } from "./utils/sanitize";
 
 // Form Components
 export { SortableList } from "./components/SortableList";
@@ -52,6 +53,8 @@ export { TextEditor } from "./components/TextEditor";
 export { TextEditor as RichTextEditor } from "./components/TextEditor";
 export type { TextEditorProps } from "./components/TextEditor";
 export type { TextEditorProps as RichTextEditorProps } from "./components/TextEditor";
+export { RichTextView } from "./components/RichTextView";
+export type { RichTextViewProps } from "./components/RichTextView";
 export { CodeEditor } from "./components/CodeEditor";
 export type { CodeEditorProps } from "./components/CodeEditor";
 export { Select } from "./components/Select";

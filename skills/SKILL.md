@@ -27,6 +27,34 @@ Per-component props override defaults:
 <Button style="brutalist" theme="midnight" variant="outlined" />
 ```
 
+### Custom Page Starter Snippet
+
+Always import library components instead of bare HTML `<input>` / `<textarea>` / `<select>` / `<button>`, and use `--t-*` tokens (e.g. `var(--t-surface)`, `var(--t-text)`, `var(--t-border)`, `var(--t-primary)`):
+
+```tsx
+import { useState } from "react";
+import { Button, Input, Textarea, Select, Card, FilterBar, TextEditor, RichTextView } from "react-multistyle-ui";
+
+export function StoryEditorPage() {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("news");
+  const [summary, setSummary] = useState("");
+  const [body, setBody] = useState("");
+  const options = [{ value: "news", label: "News" }, { value: "guide", label: "Guide" }];
+  return (
+    <Card>
+      <Input label="Title" value={title} onValueChange={setTitle} />
+      <Select label="Category" options={options} value={category} onValueChange={setCategory} />
+      <Textarea label="Summary" value={summary} onValueChange={setSummary} />
+      <TextEditor label="Body" value={body} onValueChange={setBody} />
+      <Button variant="filled" onClick={() => {}}>Save</Button>
+    </Card>
+  );
+}
+```
+
+> **Security:** Never render `TextEditor` / `RichTextEditor` output with raw `dangerouslySetInnerHTML` without sanitizing. Use `<RichTextView html={body} />` or `sanitizeHtml(body)`.
+
 ## 2. Design Styles
 
 | Name           | Vibe                      |
