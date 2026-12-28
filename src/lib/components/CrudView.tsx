@@ -2,6 +2,7 @@ import "./crudview-styles.css";
 import { FilterBar } from "./FilterBar";
 import type { FilterField, FilterRule, SavedFilterView } from "./FilterBar";
 import { Input } from "./Input";
+import { InlineEdit } from "./InlineEdit";
 import { Textarea } from "./Textarea";
 import { TextEditor } from "./TextEditor";
 import { FileUpload } from "./FileUpload";
@@ -19,11 +20,15 @@ import { Presence } from "../transitions";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 
+export type CrudColumnOption = string | number | { value: string | number; label?: string };
+
 export interface CrudColumn {
   key: string;
   label?: string;
   type?: "text" | "number" | "date" | "select" | "badge" | "tags" | "textarea" | "multiline" | "richtext" | "editor" | "file" | "dropzone";
-  options?: Array<string | number | { value: string | number; label?: string }>;
+  options?: CrudColumnOption[] | (() => CrudColumnOption[]);
+  relationLabel?: string | ((value: unknown, row: Record<string, unknown>) => ReactNode) | Map<unknown, ReactNode> | Record<string, ReactNode>;
+  inlineEdit?: boolean;
   primary?: boolean;
   sortable?: boolean;
   filterable?: boolean;
@@ -196,10 +201,21 @@ export interface CrudViewProps extends Omit<HTMLAttributes<HTMLDivElement>, "sty
   onCreate?: () => void;
   onView?: (item: Record<string, unknown>) => void;
   onEdit?: (item: Record<string, unknown>) => void;
+  onValidate?: (
+    draft: Record<string, unknown>,
+    initial: Record<string, unknown>,
+    meta: { isNew: boolean }
+  ) =>
+    | Promise<string | Record<string, string> | null | undefined | void>
+    | string
+    | Record<string, string>
+    | null
+    | undefined
+    | void;
   onSave?: (
     draft: Record<string, unknown>,
     initial: Record<string, unknown>,
-    meta: { isNew: boolean; forceOverwrite?: boolean }
+    meta: { isNew: boolean; forceOverwrite?: boolean; inlineField?: string }
   ) => Promise<Record<string, unknown> | boolean | void> | Record<string, unknown> | boolean | void;
   onReload?: (item: Record<string, unknown>) => Promise<Record<string, unknown> | void> | Record<string, unknown> | void;
   onDelete?: (item: Record<string, unknown>) => Promise<boolean | void> | boolean | void;
@@ -379,6 +395,7 @@ export function CrudView({
   onCreate,
   onView,
   onEdit,
+  onValidate,
   onSave,
   onReload,
   onDelete,
@@ -523,6 +540,7 @@ export function CrudView({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [deleteError, setDeleteError] = useState("");
 
   const [activeDetailTab, setActiveDetailTab] = useState(activeTabProp || "details");
@@ -569,6 +587,11 @@ export function CrudView({
     [primaryKey, effectiveColumns]
   );
 
+  function resolveOptions(col?: CrudColumn): CrudColumnOption[] | undefined {
+    const opts = col?.options;
+    return typeof opts === "function" ? opts() : opts;
+  }
+
   const effectiveFilterFields = useMemo<FilterField[]>(() => {
     if (filterFields && filterFields.length > 0) {
       return filterFields.filter((fld) => fld && (fld as CrudColumn).filterable !== false);
@@ -585,7 +608,7 @@ export function CrudView({
           key: col.key,
           label: col.label || disc?.label || col.key,
           type: (disc?.type || (col.type === "badge" ? "select" : col.type || "text")) as FilterField["type"],
-          options: col.options ?? disc?.options,
+          options: resolveOptions(col) ?? disc?.options,
           mode: col.mode ?? disc?.mode,
           minSearchChars: col.minSearchChars ?? disc?.minSearchChars,
           onsearch: col.onsearch ?? disc?.onsearch,
@@ -808,6 +831,7 @@ export function CrudView({
     setDraftItem(JSON.parse(JSON.stringify(item || {})));
     setIsNewItem(false);
     setActionError("");
+    setFieldErrors({});
     setConflictState(null);
     setOpenMenuIndex(null);
     setMode("edit");
@@ -829,6 +853,7 @@ export function CrudView({
     setDraftItem(JSON.parse(JSON.stringify(emptyObj)));
     setIsNewItem(true);
     setActionError("");
+    setFieldErrors({});
     setConflictState(null);
     setMode("edit");
   }
@@ -855,6 +880,23 @@ export function CrudView({
     return JSON.stringify(draftItem) !== JSON.stringify(initialItemSnapshot);
   }, [isNewItem, draftItem, initialItemSnapshot]);
 
+  function upsertRow(
+    list: Record<string, unknown>[],
+    record: Record<string, unknown>,
+    targetItem: Record<string, unknown> | null,
+    wasNew: boolean
+  ) {
+    const key = getRowKey(record);
+    const hasKey = key !== record && key !== undefined && key !== null;
+    const idx = list.findIndex((row) => row === targetItem || (hasKey && getRowKey(row) === key));
+    if (idx !== -1) {
+      const next = [...list];
+      next[idx] = record;
+      return next;
+    }
+    return wasNew ? [record, ...list] : list;
+  }
+
   async function handleSaveDraft(saveOpts?: { forceOverwrite?: boolean }) {
     if ((!isDirty && !saveOpts?.forceOverwrite) || saving) return;
 
@@ -864,10 +906,28 @@ export function CrudView({
     const wasNew = isNewItem;
 
     setActionError("");
+    setFieldErrors({});
     setConflictState(null);
     setSaving(true);
     let savedResult: unknown;
     try {
+      if (onValidate) {
+        const validation = await onValidate(draftSnapshot, initialSnapshot, { isNew: wasNew });
+        if (typeof validation === "string" && validation.trim()) {
+          setActionError(validation);
+          return;
+        }
+        if (validation && typeof validation === "object") {
+          const entries = Object.entries(validation).filter(([, msg]) => msg);
+          if (entries.length > 0) {
+            setFieldErrors(Object.fromEntries(entries));
+            const shownKeys = new Set(effectiveColumns.map((c) => c.key));
+            const unmatched = entries.filter(([k]) => !shownKeys.has(k)).map(([, msg]) => msg);
+            if (unmatched.length > 0) setActionError(unmatched.join(" "));
+            return;
+          }
+        }
+      }
       savedResult = await onSave?.(draftSnapshot, initialSnapshot, {
         isNew: wasNew,
         forceOverwrite: Boolean(saveOpts?.forceOverwrite),
@@ -895,11 +955,7 @@ export function CrudView({
         : draftSnapshot;
 
     if (!serverSide || (savedResult && typeof savedResult === "object")) {
-      if (wasNew) {
-        updateDataset([savedRecord, ...rawDataset]);
-      } else {
-        updateDataset(rawDataset.map((row) => (row === targetItem ? savedRecord : row)));
-      }
+      updateDataset(upsertRow(rawDataset, savedRecord, targetItem, wasNew));
     }
 
     setActiveItem(savedRecord);
@@ -907,10 +963,33 @@ export function CrudView({
     setMode("list");
   }
 
+  async function handleInlineEdit(
+    row: Record<string, unknown>,
+    col: CrudColumn,
+    nextVal: string,
+    prevVal: string
+  ) {
+    if (nextVal === prevVal) return;
+    setActionError("");
+    const updated = { ...row, [col.key]: nextVal };
+    try {
+      const savedResult = await onSave?.(updated, row, { isNew: false, inlineField: col.key });
+      if (savedResult === false) return;
+      const savedRecord =
+        savedResult && typeof savedResult === "object" && !Array.isArray(savedResult)
+          ? (savedResult as Record<string, unknown>)
+          : updated;
+      updateDataset(upsertRow(rawDataset, savedRecord, row, false));
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : "Failed to save changes");
+    }
+  }
+
   function handleCancelDraft() {
     setDraftItem({});
     setInitialItemSnapshot({});
     setActionError("");
+    setFieldErrors({});
     setMode("list");
   }
 
@@ -1144,6 +1223,29 @@ export function CrudView({
     const val = item[col.key];
     if (col.render) return col.render(val, item);
     if (val === null || val === undefined || val === "") return "—";
+    if (col.relationLabel !== undefined && col.relationLabel !== null) {
+      if (typeof col.relationLabel === "function") {
+        const lbl = col.relationLabel(val, item);
+        if (lbl !== null && lbl !== undefined && lbl !== "") return lbl;
+      } else if (typeof col.relationLabel === "string") {
+        const lbl = item[col.relationLabel];
+        if (lbl !== null && lbl !== undefined && lbl !== "") return String(lbl);
+      } else if (col.relationLabel instanceof Map) {
+        if (col.relationLabel.has(val)) return col.relationLabel.get(val);
+        if (col.relationLabel.has(String(val))) return col.relationLabel.get(String(val));
+      } else if (typeof col.relationLabel === "object") {
+        const rec = col.relationLabel as Record<string, ReactNode>;
+        const lbl = rec[String(val)];
+        if (lbl !== null && lbl !== undefined && lbl !== "") return lbl;
+      }
+    }
+    const opts = resolveOptions(col);
+    if (Array.isArray(opts) && opts.length > 0) {
+      const match =
+        opts.find((o) => typeof o === "object" && o !== null && o.value === val) ??
+        opts.find((o) => typeof o === "object" && o !== null && String(o.value) === String(val));
+      if (match && typeof match === "object") return match.label ?? String(match.value);
+    }
     return String(val);
   }
 
@@ -1177,7 +1279,7 @@ export function CrudView({
     return <span aria-hidden="true">{iconVal}</span>;
   }
 
-  function toSelectOptions(opts: CrudColumn["options"]): SelectOption[] {
+  function toSelectOptions(opts: CrudColumnOption[] | undefined): SelectOption[] {
     if (!opts) return [];
     return opts.map((opt) =>
       typeof opt === "object"
@@ -1196,14 +1298,15 @@ export function CrudView({
           const val = draftItem[col.key];
           const strVal = val === null || val === undefined ? "" : String(val);
           const isImmutable = !isNewItem && Boolean(col.immutableOnEdit || col.readOnlyOnEdit || col.readOnly);
+          const colOptions = resolveOptions(col);
           return (
             <div key={col.key} className="s-crud-form-field">
-              {(col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options ? (
+              {(col.type === "select" || col.type === "badge" || Array.isArray(colOptions)) && colOptions ? (
                 <Select
                   style={st}
                   theme={th}
                   label={col.label || col.key}
-                  options={toSelectOptions(col.options)}
+                  options={toSelectOptions(colOptions)}
                   disabled={isImmutable}
                   placeholder={`Select ${col.label || col.key}...`}
                   value={strVal}
@@ -1258,6 +1361,15 @@ export function CrudView({
                   }
                 />
               )}
+              {fieldErrors[col.key] ? (
+                <span
+                  className="s-crud-field-error"
+                  role="alert"
+                  style={{ display: "block", color: "var(--t-error, #dc2626)", fontSize: 12, marginTop: 4 }}
+                >
+                  {fieldErrors[col.key]}
+                </span>
+              ) : null}
             </div>
           );
         })}
@@ -1832,6 +1944,22 @@ export function CrudView({
             )
           ) : null}
 
+          {actionError && mode === "list" ? (
+            <div
+              className="s-crud-action-error"
+              role="alert"
+              style={{
+                color: "var(--t-error, #dc2626)",
+                background: "color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent)",
+                padding: "10px 14px",
+                borderRadius: 8,
+                marginBottom: 12,
+                fontSize: 13,
+              }}
+            >
+              {actionError}
+            </div>
+          ) : null}
           <div className="s-crud-table-container" aria-busy={loading}>
             {loading ? (
               <div
@@ -1938,7 +2066,15 @@ export function CrudView({
 
                           {effectiveColumns.map((col) => (
                             <td key={col.key}>
-                              {col.key === effectivePrimaryKey ? (
+                              {col.inlineEdit && allowEdit ? (
+                                <InlineEdit
+                                  style={st}
+                                  theme={th}
+                                  aria-label={col.label || col.key}
+                                  value={String(row[col.key] ?? "")}
+                                  onUpdate={(next, prev) => handleInlineEdit(row, col, next, prev)}
+                                />
+                              ) : col.key === effectivePrimaryKey ? (
                                 <button
                                   type="button"
                                   className="s-crud-title-link"
