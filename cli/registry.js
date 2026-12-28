@@ -60,6 +60,7 @@ const registry = {
   // ---------------- Data Display ----------------
   Avatar:        { importName: "Avatar",        kind: "leaf" },
   Chip:          { importName: "Chip",          kind: "children" },
+  Badge:         { importName: "Badge",         kind: "children" },
   Tooltip:       { importName: "Tooltip",       kind: "children" },
   ProgressBar:   { importName: "ProgressBar",   kind: "leaf" },
   Table:         { importName: "Table",         kind: "leaf",     listProps: ["data"] }, // columns derived at runtime from data[0]
